@@ -1,7 +1,7 @@
 // Ride Mapper: live waits from ThemeParks.wiki, ranked by walk + wait for your family.
 (function () {
   "use strict";
-  const { LANDS, ESPLANADE, RIDES, RESTAURANTS, SHOW_KEYWORDS } = window.DRM_DATA;
+  const { LANDS, ESPLANADE, RIDES, RESTAURANTS, SHOW_KEYWORDS, LL_MULTI, LL_SINGLE, LL_SELLS_OUT } = window.DRM_DATA;
   const C = window.DRM_CRITTERS;
   const API = "https://api.themeparks.wiki/v1";
   const TZ = "America/Los_Angeles";
@@ -297,20 +297,29 @@
     // Lightning Lane
     $("#llBox").hidden = !state.ll;
     if (state.ll) {
-      const ll = RIDES.filter(inParks).map(rideInfo)
-        .filter((x) => x.open && x.fit.length && x.r.headliner && x.wait != null && !state.day.ridden.includes(x.r.id) && !(state.skipScary && x.r.scare === 2))
-        .sort((a, b) => b.wait - a.wait).slice(0, 4);
-      $("#llList").innerHTML = ll.map((x) => {
+      // Multi Pass picks: rides it covers, with a line worth skipping. Before noon, rides that sell out go first.
+      const morning = Number(new Date().toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: TZ })) < 12;
+      const usable = (x) => x.open && x.fit.length && x.wait != null && !state.day.ridden.includes(x.r.id) && !(state.skipScary && x.r.scare === 2);
+      const ll = RIDES.filter((r) => inParks(r) && LL_MULTI.includes(r.id)).map(rideInfo)
+        .filter((x) => usable(x) && x.wait > 15)
+        .map((x) => ({ ...x, rank: x.wait + (morning && LL_SELLS_OUT.includes(x.r.id) ? 30 : 0) }))
+        .sort((a, b) => b.rank - a.rank).slice(0, 4);
+      const single = RIDES.filter((r) => inParks(r) && LL_SINGLE.includes(r.id)).map(rideInfo).filter(usable);
+      const llCard = (x, isSingle) => {
         const q = x.l.ll;
         let ret = "Check return time in the Disneyland app";
         if (q && q.state === "AVAILABLE" && q.returnStart) ret = `Return ${fmtTime(q.returnStart)}`;
         else if (q && q.state && q.state !== "AVAILABLE") ret = "Sold out for today";
-        const price = q && q.price && q.price.amount ? ` · $${(q.price.amount / 100).toFixed(0)}` : "";
+        const price = q && q.price && q.price.amount ? ` · $${(q.price.amount / 100).toFixed(0)} per person` : isSingle ? " · about $20–30 per person" : "";
+        const tag = isSingle ? "Single Pass, paid per ride" : morning && LL_SELLS_OUT.includes(x.r.id) ? "Book early, sells out" : "Multi Pass";
         return `<li class="card" data-ride="${x.r.id}" tabindex="0"><span class="name">${esc(x.r.name)}</span>
           <span class="total"><b>${x.wait}</b><span>min saved</span></span>
-          <span class="meta" style="grid-column:1/3">${esc(ret + price)}</span></li>`;
-      }).join("");
-      const opts = RIDES.filter(inParks).map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join("");
+          <span class="meta" style="grid-column:1/3"><span class="pill ${isSingle ? "warn" : "gold"}">${tag}</span>${esc(ret + price)}</span></li>`;
+      };
+      $("#llList").innerHTML = (ll.map((x) => llCard(x, false)).join("")
+        || `<li class="muted">No Multi Pass ride has a line over 15 minutes right now. Save your pick.</li>`)
+        + single.filter((x) => x.wait >= 30).map((x) => llCard(x, true)).join("");
+      const opts = RIDES.filter((r) => inParks(r) && (LL_MULTI.includes(r.id) || LL_SINGLE.includes(r.id))).map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join("");
       $("#llBookings").innerHTML = `
         <h2 class="sec">My return times</h2>
         <ul class="plain">${state.day.bookings.map((b, i) => `<li><span>${esc(rideById[b.rideId].name)}</span><span class="when">${fmtTime(b.at)} <button class="chip" data-unbook="${i}" type="button">Remove</button></span></li>`).join("") || `<li class="muted">Add your Lightning Lane return times to get a reminder.</li>`}</ul>

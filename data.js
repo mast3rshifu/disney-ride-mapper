@@ -246,5 +246,15 @@ window.DRM_DATA = (function () {
     { name: "Trader Sam's (Disneyland Hotel)", park: "Hotel", land: null, type: "Bar / patio", price: "$$", kids: "Kid's teriyaki chicken bowl, cheeseburger, Dole Whip", why: "Reviewers call the kids menu one of the best on property; families sit outside after 8 pm.", src: "micechat.com" },
   ];
 
-  return { LANDS, ESPLANADE, RIDES, RESTAURANTS, SHOW_KEYWORDS };
+  // Lightning Lane at Disneyland Resort (thehappiestblogonearth.com and disneyfoodblog.com, Nov 2026).
+  // Multi Pass covers these rides, once each per day; book the next one as soon as you tap in.
+  const LL_MULTI = ["autopia", "thunder", "buzz", "mansion", "indy", "smallworld", "matterhorn", "smugglers", "rogerrabbit",
+    "space", "startours", "runaway", "tiana", "goofy", "grizzly", "guardians", "incredi", "monsters", "soarin",
+    "toystory", "webslingers", "mermaid"];
+  // Pay-per-ride Single Pass only, not part of Multi Pass.
+  const LL_SINGLE = ["rise", "racers"];
+  // Multi Pass times for these usually run out first.
+  const LL_SELLS_OUT = ["indy", "space", "guardians", "soarin"];
+
+  return { LANDS, ESPLANADE, RIDES, RESTAURANTS, SHOW_KEYWORDS, LL_MULTI, LL_SINGLE, LL_SELLS_OUT };
 })();

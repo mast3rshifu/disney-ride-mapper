@@ -1,5 +1,5 @@
 // Offline shell: cache the app files; wait times always come from the network.
-const CACHE = "ride-mapper-v4";
+const CACHE = "ride-mapper-v5";
 const FILES = ["./", "index.html", "styles.css", "app.js", "data.js", "critters.js", "walk.js", "config.js", "paths.json", "icon.svg", "icon-180.png", "manifest.webmanifest"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FILES.map((f) => c.add(f).catch(() => {}))))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
